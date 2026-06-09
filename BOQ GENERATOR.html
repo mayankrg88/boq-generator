@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOQ Generator — Niche By GN Architects</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:14px;background:#f0f2f5;color:#222}
+.topbar{background:#1A2B4A;color:#C9A84C;padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+.topbar h1{font-size:16px;font-weight:700;letter-spacing:.3px}
+.topbar span{font-size:12px;color:#aaa;margin-left:auto}
+.topbar button{background:#C9A84C;color:#1A2B4A;border:none;padding:8px 18px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer}
+.topbar button:hover{background:#e0bc6a}
+.container{max-width:1200px;margin:0 auto;padding:20px}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:20px;overflow:hidden}
+.card-header{background:#1A2B4A;color:#C9A84C;padding:10px 18px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.card-header .toggle{margin-left:auto;font-size:18px;line-height:1}
+.card-body{padding:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+label{display:block;font-size:12px;font-weight:600;color:#555;margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cdd3db;border-radius:6px;font-size:13px;font-family:Arial,sans-serif;background:#fafafa;transition:border .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#1A2B4A;background:#fff}
+textarea{resize:vertical;min-height:60px}
+.section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#888;margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid #eee}
+.items-table{width:100%;border-collapse:collapse;font-size:12px}
+.items-table th{background:#253A5E;color:#fff;padding:8px 10px;text-align:left;font-weight:600;font-size:11px}
+.items-table td{padding:6px 8px;border-bottom:1px solid #eee;vertical-align:middle}
+.items-table tr:hover td{background:#f8f9ff}
+.items-table td input,.items-table td select,.items-table td textarea{border:1px solid #e0e4ea;padding:5px 7px;font-size:12px;margin:0;background:#fff}
+.items-table td textarea{min-height:50px}
+.btn-add{background:#1A2B4A;color:#C9A84C;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;margin-top:10px}
+.btn-add:hover{background:#253A5E}
+.btn-del{background:#fee;color:#c33;border:1px solid #fcc;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:11px}
+.btn-del:hover{background:#fcc}
+.cat-row td{background:#EAF0FB;font-weight:700;color:#1A2B4A;font-size:12px;padding:8px 10px}
+.amount-cell{font-weight:700;color:#1A2B4A;text-align:right;white-space:nowrap}
+.total-block{background:#f8f9ff;border:1px solid #dde3f0;border-radius:8px;padding:14px 18px;margin-top:16px}
+.total-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;border-bottom:1px solid #eee}
+.total-row:last-child{border-bottom:none;font-size:15px;font-weight:700;color:#1A2B4A;padding-top:10px}
+.total-row .amt{font-weight:600;color:#1A2B4A}
+.grand-row{background:#1A2B4A;color:#C9A84C;padding:10px 14px;border-radius:6px;margin-top:10px;display:flex;justify-content:space-between;font-size:15px;font-weight:700}
+.template-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.template-btn{background:#EAF0FB;color:#1A2B4A;border:1px solid #b8cde8;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600}
+.template-btn:hover{background:#d0e0f5}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;margin-left:6px}
+.badge-m{background:#E0F7FA;color:#085041}
+.badge-c{background:#FFF3E0;color:#854F0B}
+.badge-s{background:#EAF3DE;color:#27500A}
+.exclusion-input{color:#c07000;font-style:italic}
+.col-sno{width:40px}
+.col-cat{width:120px}
+.col-scope{width:160px}
+.col-area{width:100px}
+.col-desc{width:200px}
+.col-mat{width:200px}
+.col-unit{width:70px}
+.col-qty{width:60px}
+.col-rate{width:80px}
+.col-amt{width:90px}
+.col-rem{width:150px}
+.col-excl{width:150px}
+.col-del{width:40px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div style="font-size:10px;color:#aaa;margin-bottom:2px">NICHE BY GN ARCHITECTS</div>
+    <h1>BOQ Generator</h1>
+  </div>
+  <span id="item-count">0 line items</span>
+  <button onclick="exportExcel()">⬇ Download BOQ (Excel)</button>
+</div>
+
+<div class="container">
+
+<!-- PROJECT DETAILS -->
+<div class="card">
+  <div class="card-header" onclick="toggle('proj')">
+    📋 Project Details
+    <span class="toggle" id="tog-proj">▲</span>
+  </div>
+  <div class="card-body" id="sec-proj">
+    <div class="grid3">
+      <div><label>Client Name</label><input id="clientName" placeholder="e.g. Mr. Chhabra"></div>
+      <div><label>Project Type</label><input id="projectType" placeholder="e.g. Full Home Renovation"></div>
+      <div><label>Project Reference No.</label><input id="projRef" placeholder="e.g. NGC-2025-001"></div>
+      <div><label>Site Address / Location</label><input id="siteAddr" placeholder="e.g. Sector 50, Noida"></div>
+      <div><label>Quote Date</label><input id="quoteDate" type="date"></div>
+      <div><label>Valid Until</label><input id="validUntil" type="date"></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div><label>Prepared By</label><input id="prepBy" value="Niche By GN Architects"></div>
+      <div><label>Notes for Client (optional)</label><textarea id="clientNotes" placeholder="Any special notes or scope summary..."></textarea></div>
+    </div>
+  </div>
+</div>
+
+<!-- LINE ITEMS -->
+<div class="card">
+  <div class="card-header" onclick="toggle('items')">
+    📦 BOQ Line Items
+    <span class="toggle" id="tog-items">▲</span>
+  </div>
+  <div class="card-body" id="sec-items">
+
+    <div class="template-btns">
+      <span style="font-size:12px;color:#888;line-height:30px;margin-right:4px">Quick load template:</span>
+      <button class="template-btn" onclick="loadTemplate('modular')">🪵 Modular Interiors <span class="badge badge-m">M</span></button>
+      <button class="template-btn" onclick="loadTemplate('civil')">🧱 Civil & Construction <span class="badge badge-c">C</span></button>
+      <button class="template-btn" onclick="loadTemplate('sports')">🏀 Sports Infrastructure <span class="badge badge-s">S</span></button>
+      <button class="template-btn" onclick="loadTemplate('electrical')">⚡ Electrical & Plumbing</button>
+      <button class="template-btn" onclick="loadTemplate('paint')">🎨 Paint & Finishes</button>
+      <button class="template-btn" onclick="clearItems()" style="background:#fff0f0;color:#c33;border-color:#fcc">🗑 Clear All</button>
+    </div>
+
+    <div style="overflow-x:auto">
+    <table class="items-table" id="boqTable">
+      <thead>
+        <tr>
+          <th class="col-sno">#</th>
+          <th class="col-cat">Category</th>
+          <th class="col-scope">Service / Scope</th>
+          <th class="col-area">Area / Location</th>
+          <th class="col-desc">Detailed Description</th>
+          <th class="col-mat">Material & Specs</th>
+          <th class="col-unit">Unit</th>
+          <th class="col-qty">Qty</th>
+          <th class="col-rate">Rate (₹)</th>
+          <th class="col-amt">Amount (₹)</th>
+          <th class="col-rem">Quality / Remarks</th>
+          <th class="col-excl">Client Exclusions</th>
+          <th class="col-del"></th>
+        </tr>
+      </thead>
+      <tbody id="boqBody"></tbody>
+    </table>
+    </div>
+
+    <button class="btn-add" onclick="addRow()">+ Add Line Item</button>
+
+    <!-- TOTALS -->
+    <div class="total-block" id="totalsBlock">
+      <div class="total-row"><span>Subtotal</span><span class="amt" id="t-sub">₹0</span></div>
+      <div class="total-row">
+        <span>Handling & Coordination Fee
+          <input type="number" id="handlingPct" value="10" min="0" max="50" style="width:50px;display:inline;padding:3px 6px;margin-left:6px" onchange="recalc()"> %
+        </span>
+        <span class="amt" id="t-handling">₹0</span>
+      </div>
+      <div class="total-row" style="font-weight:600"><span>Net Total (excl. GST)</span><span class="amt" id="t-net">₹0</span></div>
+      <div class="total-row">
+        <span>GST
+          <input type="number" id="gstPct" value="18" min="0" max="28" style="width:50px;display:inline;padding:3px 6px;margin-left:6px" onchange="recalc()"> %
+        </span>
+        <span class="amt" id="t-gst">₹0</span>
+      </div>
+      <div class="grand-row">
+        <span>Grand Total (incl. GST)</span>
+        <span id="t-grand">₹0</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TERMS -->
+<div class="card">
+  <div class="card-header" onclick="toggle('terms')">
+    📝 Terms & Payment Schedule
+    <span class="toggle" id="tog-terms">▲</span>
+  </div>
+  <div class="card-body" id="sec-terms">
+    <div style="font-size:12px;color:#888;margin-bottom:10px">Edit these terms — they'll be included in the exported Excel on a separate sheet.</div>
+    <div id="termsRows"></div>
+    <button class="btn-add" onclick="addTerm()">+ Add Term</button>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+let items = [];
+let terms = [];
+
+const CATEGORIES = ['CIVIL','TILE & STONE WORK','PLUMBING','FALSE CEILING','PAINT WORKS',
+  'DOORS & WINDOWS','MODULAR WORKS','WALL FINISHES','PARTITIONS','COUNTERTOPS',
+  'ELECTRICAL','FLOOR PROTECTION','FABRICATION','SPORTS INFRA','OTHER'];
+const UNITS = ['SQFT','RFT','NOS.','LS','SQMT','KG','MT','SET','TRIP','WASHROOM','KITCHEN','BAG','LITRE'];
+
+const TEMPLATES = {
+  modular:[
+    {cat:'MODULAR WORKS',scope:'Full Modular Kitchen',area:'Kitchen',
+     desc:'Fully engineered modular kitchen: base units with tandem drawers, pull-outs, and bottle units; wall units; loft cabinets. Shutter finish: laminate. Layout per AutoCAD drawing.',
+     mat:'Carcass: HDHMR 18mm (Action/Century); Shutters: 18mm Ply + 1mm Virgo/Advance laminate; Hinges: Hettich/Ebco soft-close; Drawer Slides: Ebco tandem soft-close; Handles: Aluminium profile.',
+     unit:'SQFT',qty:120,rate:2200,
+     rem:'All carcass edges ABS edge-banded. Tandem drawers with soft close mandatory. Hardware load rating min 25kg per drawer.',
+     excl:'Accessories (cutlery inserts, magic corners), Appliances (chimney, hob, oven, dishwasher)'},
+    {cat:'MODULAR WORKS',scope:'Wardrobe — Swing (Full Height)',area:'Master Bedroom',
+     desc:'Full-height modular swing wardrobe. Internal: double hanging, loft, 4 shelves, 2 tandem drawers. Per AutoCAD layout. Soft-close hinges, centralized lock, profile handles.',
+     mat:'Carcass: Commercial Ply 19mm Greenply/Century; Shutters: 12mm Ply + 1mm Advance/Virgo laminate; Hinges: Ozone/Ebco soft-close min 6 per shutter; Handles: Ebco aluminium profile; Lock: Ebco.',
+     unit:'SQFT',qty:200,rate:1800,
+     rem:'All hinges 3D adjustable. Drawers with tandem soft-close slides. Internal laminate off-white for visibility.',
+     excl:'HDHMR upgrade available at additional cost'},
+    {cat:'MODULAR WORKS',scope:'TV Unit + Storage Wall',area:'Living Room',
+     desc:'Custom TV unit with back panel, floating shelves, and side storage cabinets. Integrated cable management. Shutter and open sections as per design.',
+     mat:'Carcass: 18mm Commercial Ply; Shutters: 12mm Ply + 1mm laminate; TV back panel: 6mm ply with paint/wallpaper; Hardware: Ebco/Ozone soft-close.',
+     unit:'SQFT',qty:80,rate:1600,rem:'Cable management grommets mandatory. Back panel finish as per design approval.',excl:''},
+    {cat:'MODULAR WORKS',scope:'Bathroom Vanity',area:'Washroom',
+     desc:'Wall-mounted modular vanity with 2 soft-close shutters/drawers, open shelf, and backlit LED mirror 600x900mm.',
+     mat:'Carcass: 18mm WPC/Marine Ply (moisture-resistant mandatory); Shutters: 12mm Ply + Virgo laminate; Mirror: LED IP44 rated aluminium frame; Hardware: SS 304.',
+     unit:'NOS.',qty:2,rate:12000,rem:'WPC/Marine ply mandatory in wet areas. All edges PVC edge-banded 2mm ABS.',excl:''},
+    {cat:'MODULAR WORKS',scope:'Study Unit',area:'Kids Room',
+     desc:'Modular study unit with 25mm table top, overhead bookshelf with shutter, 3-drawer pedestal, and cable management.',
+     mat:'Carcass: 18mm Commercial Ply; Table Top: 25mm Ply with 1.5mm laminate; Shutters: 12mm Ply + Virgo laminate; Hardware: Ozone/Ebco.',
+     unit:'SQFT',qty:80,rate:1800,rem:'Cable management grommets in table top. Bookshelf back panel 6mm ply.',excl:'HDHMR upgrade at additional cost'},
+  ],
+  civil:[
+    {cat:'CIVIL',scope:'Brick Work',area:'Full Home',
+     desc:'Construction of internal partition walls using A-Class bricks in English/Flemish bond. Includes cement-sand mortar (1:4), laying in courses, plumbing, and leveling. Curing minimum 7 days.',
+     mat:'A-Class Red Bricks (min 75 kg/cm2 compressive strength); Cement: UltraTech/ACC 53-grade OPC; Sand: River/M-Sand; Mortar Ratio 1:4.',
+     unit:'SQFT',qty:600,rate:200,rem:'All walls ±5mm plumb tolerance. Curing minimum 7 days.',excl:''},
+    {cat:'CIVIL',scope:'Plastering (Internal)',area:'Full Home',
+     desc:'Two-coat cement plaster: 12mm base coat (1:4) + 6mm finish coat (1:2). Surface prep, hacking, corner beads, smooth finish ready for putty/paint.',
+     mat:'Cement: UltraTech/ACC; River Sand (washed); Corner Beads: GI/PVC; Surface flatness 5mm per 2m straightedge.',
+     unit:'SQFT',qty:3500,rate:50,rem:'Final surface smooth and crack-free. Hairline cracks filled before paint stage.',excl:''},
+    {cat:'CIVIL',scope:'Waterproofing',area:'Bathrooms + Terrace',
+     desc:'Dr. Fixit 7-layer waterproofing system on all bathroom floors and 300mm up walls. Surface prep, primer, polymer mortar coats, and elastomeric membrane. 24-hour ponding test.',
+     mat:'Dr. Fixit Fastflex (elastomeric membrane); Dr. Fixit Primer; Polymer Modified Slurry. 7-layer system per manufacturer TDS.',
+     unit:'SQFT',qty:200,rate:180,rem:'Flood test (24-hour ponding) before tile laying. 10-year Dr. Fixit manufacturer warranty.',excl:''},
+    {cat:'CIVIL',scope:'Dismantling & Demolition',area:'Full Home',
+     desc:'Systematic breaking and removal of existing floors, filler walls, bathroom tiles, old plumbing/electrical fittings. Structural walls, beams, and slabs NOT touched.',
+     mat:'Manual + mechanical tools (jackhammer, disc cutter). Scaffolding included where required.',
+     unit:'SQFT',qty:3500,rate:30,rem:'Any unforeseen structural issues reported to client immediately.',excl:''},
+    {cat:'CIVIL',scope:'Cleaning & Debris Removal',area:'Full Home',
+     desc:'Complete clearance, segregation, and disposal of all construction debris. Loading, transport, and dumping at approved municipal waste sites.',
+     mat:'Labour, trolleys, gunny bags, and hired tipper. Dumping at approved municipal sites only.',
+     unit:'Trips',qty:50,rate:1000,rem:'Debris removed within 48 hours of generation. Site clean before next phase.',excl:''},
+  ],
+  sports:[
+    {cat:'SPORTS INFRA',scope:'Pickleball Court (Full)',area:'As per site',
+     desc:'Full construction of standard pickleball court (20x44 ft): site leveling, concrete base (M20), court markings as per USA Pickleball standards, net post installation, fencing.',
+     mat:'Concrete: M20 RCC slab 100mm thick; Surface: Acrylic Sports Coating (2 base + 2 colour coats); Line Marking: Thermoplastic paint; Net Posts: GI powder coated; Fencing: GI chain link 10ft height.',
+     unit:'NOS.',qty:1,rate:350000,rem:'Surface slope 1% max for water drainage. USA Pickleball dimensions: 20x44ft. Net height: 34 inches center, 36 inches sides.',excl:'Lighting, seating, spectator area'},
+    {cat:'SPORTS INFRA',scope:'Basketball Court (Half)',area:'As per site',
+     desc:'Half basketball court (47x50 ft): site leveling, concrete base, acrylic sports surface, standard court markings, backboard and ring installation.',
+     mat:'Concrete: M20 RCC slab 100mm thick; Surface: Acrylic Sports Coating (2 base + 2 colour coats); Line Marking: Thermoplastic; Backboard: FRP 1800x1050mm; Ring: 18" diameter powder coated.',
+     unit:'NOS.',qty:1,rate:250000,rem:'Backboard height: 10 ft from playing surface. FIBA line marking standards.',excl:'Lighting, glass backboard upgrade'},
+    {cat:'SPORTS INFRA',scope:'Multi-Sport Court',area:'As per site',
+     desc:'Multi-sport court for badminton/basketball/volleyball with dual-use markings. PU sports flooring on concrete base or existing surface. Court dimensions as per primary sport.',
+     mat:'Concrete base: M20 RCC; Flooring: PU Sports Flooring (8mm) OR Acrylic Coating as per budget; Multi-sport line marking in different colours per sport.',
+     unit:'SQFT',qty:2000,rate:180,rem:'Line markings in different colours per sport to avoid confusion. Surface hardness within IFF specs.',excl:'Equipment (nets, poles, rings), lighting'},
+    {cat:'SPORTS INFRA',scope:'Sports Court Fencing',area:'Perimeter',
+     desc:'GI chain link or powder-coated MS tubular fencing around sports court perimeter. Height: 10-12 ft. Gate with latch.',
+     mat:'Posts: MS hollow section 50x50mm powder coated; Chain Link: GI 3.5mm wire 2"x2" mesh; OR MS tubular infill; Gate: MS frame with SS latch.',
+     unit:'RFT',qty:200,rate:850,rem:'Posts embedded in concrete at 6ft centers. Powder coat: Akzo Nobel or equivalent. Gate to have floor anchor.',excl:''},
+  ],
+  electrical:[
+    {cat:'ELECTRICAL',scope:'Full Home Electrical Wiring',area:'Full Home',
+     desc:'Complete concealed wiring: power, light, fan, AC points, and DB box. Conduits in wall chases, GI boxes, wiring per IS 732, MCBs, RCCB, and DB. Circuit diagram at handover.',
+     mat:'Conduits: AKG ISI-marked rigid PVC; Cables: Polycab/Havells FR ISI-marked; MCBs: L&T; DB Box: L&T 12-way; Switches/Sockets: Legrand Arteor/Allzy range.',
+     unit:'SQFT',qty:1650,rate:200,rem:'Wiring to IS 732. RCCB mandatory in DB. Load test before handover. Circuit diagram provided.',excl:'Fans, Light Fixtures — client to procure; we will install'},
+    {cat:'ELECTRICAL',scope:'AC Piping + Drainage',area:'Full Home',
+     desc:'Refrigerant copper piping (insulated) and PVC drainage for all AC units. Concealed routing. Electrical connection from DB to AC point. Nitrogen pressure test before closing.',
+     mat:'Refrigerant Pipe: Malaysian copper Type-L/ACR grade, Armaflex insulation; Drainage: Supreme UPVC SWR; Nitrogen pressure test before closing.',
+     unit:'RFT',qty:50,rate:850,rem:'All copper pipe nitrogen pressure-tested before closing. Drainage slope min 1:50.',excl:'AC units — client to procure; brand technician to install'},
+    {cat:'PLUMBING',scope:'Full Washroom Plumbing',area:'Washrooms',
+     desc:'Complete new plumbing for washrooms: concealed supply + drainage pipes, connection to risers, functional-grade sanitary fixtures. All pipes pressure-tested before wall closing.',
+     mat:'Supply Pipes: CPVC Supreme/Astral (min PN20); Drainage: PVC SWR Supreme; Pressure test at 10 bar for 30 mins.',
+     unit:'NOS.',qty:3,rate:70000,rem:'Pressure test mandatory before closing walls. Drainage slope min 1:40.',excl:'Branded sanitary fixtures (designer EWCs, faucets, shower panels) — client to procure'},
+  ],
+  paint:[
+    {cat:'PAINT WORKS',scope:'POP Putty / Wall Levelling',area:'Full Home',
+     desc:'2 coats of JK/Sakarni Wall Putty on all walls. Sanding between coats. Surface level within 2mm per meter before paint.',
+     mat:'JK Wall Putty / Sakarni Wall Putty; 2 coats; Machine or hand application; Surface finish level within 2mm per meter.',
+     unit:'SQFT',qty:5000,rate:70,rem:'Sanded and dust-cleared between coats. Cracks filled with gypsum before putty.',excl:''},
+    {cat:'PAINT WORKS',scope:'Premium Emulsion Paint',area:'Full Home',
+     desc:'1 coat tinted primer + 2 finish coats premium emulsion. Soft-sheen in living areas, Satin in wet areas. Colour from Asian Paints standard palette.',
+     mat:'Asian Paints Premium Emulsion (Royale/Apcolite Premium); Primer: Asian Paints Primer Coat; Application: Roller + brush for edges.',
+     unit:'SQFT',qty:5500,rate:32,rem:'2-year paint warranty (Asian Paints). Touch-up coat before handover. Colour sample approval mandatory.',excl:''},
+    {cat:'TILE & STONE WORK',scope:'Tile Installation — Floors',area:'Full Home',
+     desc:'Supply and installation of vitrified tiles for all flooring. Cutting, mitring, chemical bonding, grouting, and final cleaning. Slope 1:100 in bathroom floors.',
+     mat:'Vitrified Tiles up to ₹50/sqft (client selection); Tile Adhesive: Fosroc/Pidilite; Epoxy Grout (wet areas); Standard Grout (dry areas).',
+     unit:'SQFT',qty:3200,rate:180,rem:'No hollow tile sound at handover. Slope 1:100 toward drain in bathrooms.',excl:''},
+    {cat:'FALSE CEILING',scope:'False Ceiling — POP + GI Framework',area:'Full Home',
+     desc:'Heavy-gauge GI framework with POP board infill. Recessed provision for lights, AC vents, and fans per approved drawings.',
+     mat:'GI Framework: Heavy gauge 0.6mm+ main channel and cross section; POP Boards: JK/Sakarni; Self-tapping GI screws; Joints: Mesh tape + POP compound.',
+     unit:'SQFT',qty:1100,rate:150,rem:'Ceiling level ±3mm across room. All edges clean bead finish. Provision points for lights/fans accessible.',excl:''},
+  ],
+};
+
+const DEFAULT_TERMS = [
+  {label:'PAYMENT SCHEDULE',type:'header'},
+  {label:'1.',text:'30% Advance on signing agreement. Work commences post payment clearance.'},
+  {label:'2.',text:'20% on Milestone 1: Structural & Civil complete (brick work, plastering, demolition done).'},
+  {label:'3.',text:'20% on Milestone 2: MEP Rough-In complete (electrical conduits, plumbing, false ceiling framework).'},
+  {label:'4.',text:'20% on Milestone 3: Finishing Works complete (tiles, paint, modular installation, hardware).'},
+  {label:'5.',text:'10% Final: On site handover, snagging closure, and receipt of all warranties.'},
+  {label:'WARRANTY',type:'header'},
+  {label:'6.',text:'Modular Works: 1-year workmanship warranty. Hardware warranty as per OEM (Ebco/Hettich/Ozone).'},
+  {label:'7.',text:'Waterproofing (Dr. Fixit): 10-year manufacturer warranty with treated area certificate issued.'},
+  {label:'8.',text:'Paint (Asian Paints): 2-year manufacturer warranty with warranty card issued at handover.'},
+  {label:'9.',text:'Electrical Works: 1-year workmanship warranty. Cables/MCBs: OEM warranty (Polycab/Havells/L&T).'},
+  {label:'GENERAL',type:'header'},
+  {label:'10.',text:'GST at applicable rate (currently 18%) is not included in quoted amount and will be charged separately.'},
+  {label:'11.',text:'This quotation is valid for 30 days from date of issue.'},
+  {label:'12.',text:'Items listed under Client Exclusions are NOT included in this BOQ. Client to procure and deliver to site.'},
+  {label:'13.',text:'Any item not explicitly listed in this BOQ is excluded from scope. Additional work quoted and approved in writing.'},
+  {label:'14.',text:'Client to ensure clear site access, power supply, and water throughout project duration.'},
+];
+
+terms = JSON.parse(JSON.stringify(DEFAULT_TERMS));
+
+function toggle(sec){
+  const body = document.getElementById('sec-'+sec);
+  const tog = document.getElementById('tog-'+sec);
+  const hidden = body.style.display==='none';
+  body.style.display = hidden?'':'none';
+  tog.textContent = hidden?'▲':'▼';
+}
+
+function fmt(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+
+function addRow(data={}){
+  const id = Date.now()+Math.random();
+  items.push({id,...data});
+  renderTable();
+  recalc();
+}
+
+function deleteRow(id){
+  items = items.filter(i=>i.id!==id);
+  renderTable();
+  recalc();
+}
+
+function getVal(id,field){
+  const el = document.getElementById(id+'-'+field);
+  return el?el.value:'';
+}
+
+function syncItems(){
+  items = items.map(item=>{
+    return {
+      id:item.id,
+      cat:getVal(item.id,'cat'),
+      scope:getVal(item.id,'scope'),
+      area:getVal(item.id,'area'),
+      desc:getVal(item.id,'desc'),
+      mat:getVal(item.id,'mat'),
+      unit:getVal(item.id,'unit'),
+      qty:parseFloat(getVal(item.id,'qty'))||0,
+      rate:parseFloat(getVal(item.id,'rate'))||0,
+      rem:getVal(item.id,'rem'),
+      excl:getVal(item.id,'excl'),
+    };
+  });
+}
+
+function renderTable(){
+  const tbody = document.getElementById('boqBody');
+  tbody.innerHTML = '';
+  items.forEach((item,idx)=>{
+    const tr = document.createElement('tr');
+    const catOpts = CATEGORIES.map(c=>`<option value="${c}" ${item.cat===c?'selected':''}>${c}</option>`).join('');
+    const unitOpts = UNITS.map(u=>`<option value="${u}" ${item.unit===u?'selected':''}>${u}</option>`).join('');
+    const amt = (item.qty||0)*(item.rate||0);
+    tr.innerHTML = `
+      <td class="col-sno" style="text-align:center;color:#888;font-size:11px">${idx+1}</td>
+      <td class="col-cat"><select id="${item.id}-cat" onchange="syncItems();recalc()">${catOpts}</select></td>
+      <td class="col-scope"><textarea id="${item.id}-scope" onchange="syncItems()" style="min-height:45px">${item.scope||''}</textarea></td>
+      <td class="col-area"><input id="${item.id}-area" value="${item.area||''}" onchange="syncItems()"></td>
+      <td class="col-desc"><textarea id="${item.id}-desc" onchange="syncItems()" style="min-height:70px">${item.desc||''}</textarea></td>
+      <td class="col-mat"><textarea id="${item.id}-mat" onchange="syncItems()" style="min-height:70px">${item.mat||''}</textarea></td>
+      <td class="col-unit"><select id="${item.id}-unit" onchange="syncItems()">${unitOpts}</select></td>
+      <td class="col-qty"><input id="${item.id}-qty" type="number" value="${item.qty||''}" min="0" onchange="syncItems();recalc()"></td>
+      <td class="col-rate"><input id="${item.id}-rate" type="number" value="${item.rate||''}" min="0" onchange="syncItems();recalc()"></td>
+      <td class="col-amt amount-cell">${fmt(amt)}</td>
+      <td class="col-rem"><textarea id="${item.id}-rem" onchange="syncItems()" style="min-height:45px">${item.rem||''}</textarea></td>
+      <td class="col-excl"><textarea id="${item.id}-excl" class="exclusion-input" onchange="syncItems()" style="min-height:45px">${item.excl||''}</textarea></td>
+      <td class="col-del"><button class="btn-del" onclick="deleteRow('${item.id}')">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('item-count').textContent = items.length+' line items';
+}
+
+function recalc(){
+  syncItems();
+  const sub = items.reduce((s,i)=>s+(i.qty||0)*(i.rate||0),0);
+  const hPct = parseFloat(document.getElementById('handlingPct').value)||0;
+  const gPct = parseFloat(document.getElementById('gstPct').value)||0;
+  const handling = sub*hPct/100;
+  const net = sub+handling;
+  const gst = net*gPct/100;
+  const grand = net+gst;
+  document.getElementById('t-sub').textContent=fmt(sub);
+  document.getElementById('t-handling').textContent=fmt(handling);
+  document.getElementById('t-net').textContent=fmt(net);
+  document.getElementById('t-gst').textContent=fmt(gst);
+  document.getElementById('t-grand').textContent=fmt(grand);
+  // also update amount cells
+  const amtCells = document.querySelectorAll('.amount-cell');
+  items.forEach((item,idx)=>{
+    if(amtCells[idx]) amtCells[idx].textContent=fmt((item.qty||0)*(item.rate||0));
+  });
+}
+
+function loadTemplate(key){
+  const tpl = TEMPLATES[key];
+  if(!tpl) return;
+  tpl.forEach(row=>addRow({...row,id:Date.now()+Math.random()}));
+}
+
+function clearItems(){
+  if(confirm('Clear all line items?')){items=[];renderTable();recalc();}
+}
+
+function addTerm(){
+  terms.push({label:(terms.filter(t=>!t.type).length+1)+'.',text:''});
+  renderTerms();
+}
+
+function renderTerms(){
+  const container = document.getElementById('termsRows');
+  container.innerHTML = '';
+  terms.forEach((t,idx)=>{
+    const div = document.createElement('div');
+    div.style.cssText='display:flex;gap:8px;margin-bottom:6px;align-items:flex-start';
+    if(t.type==='header'){
+      div.innerHTML=`<div style="flex:0 0 120px"><input value="${t.label}" onchange="terms[${idx}].label=this.value" style="font-weight:700;background:#EAF0FB;color:#1A2B4A"></div>
+        <div style="flex:1;font-size:12px;color:#aaa;padding:8px 0">(section header)</div>
+        <button class="btn-del" onclick="terms.splice(${idx},1);renderTerms()">✕</button>`;
+    } else {
+      div.innerHTML=`<div style="flex:0 0 50px"><input value="${t.label}" onchange="terms[${idx}].label=this.value" style="text-align:center"></div>
+        <div style="flex:1"><textarea style="width:100%;min-height:40px" onchange="terms[${idx}].text=this.value">${t.text||''}</textarea></div>
+        <button class="btn-del" onclick="terms.splice(${idx},1);renderTerms()">✕</button>`;
+    }
+    container.appendChild(div);
+  });
+}
+
+// ─── EXCEL EXPORT ───────────────────────────────────────────────────────────
+function exportExcel(){
+  syncItems();
+  const wb = XLSX.utils.book_new();
+
+  // ── Sheet 1: BOQ ──
+  const dark=[{fgColor:{rgb:'1A2B4A'}}];
+  const gold_txt={font:{bold:true,color:{rgb:'C9A84C'},name:'Arial',sz:10}};
+  const white_txt={font:{bold:true,color:{rgb:'FFFFFF'},name:'Arial',sz:9}};
+
+  const cn = document.getElementById('clientName').value||'Client';
+  const pt = document.getElementById('projectType').value||'';
+  const pr = document.getElementById('projRef').value||'';
+  const sd = document.getElementById('siteAddr').value||'';
+  const qd = document.getElementById('quoteDate').value||'';
+  const vu = document.getElementById('validUntil').value||'';
+  const pb = document.getElementById('prepBy').value||'Niche By GN Architects';
+  const notes = document.getElementById('clientNotes').value||'';
+
+  const hPct = parseFloat(document.getElementById('handlingPct').value)||0;
+  const gPct = parseFloat(document.getElementById('gstPct').value)||0;
+
+  const sub = items.reduce((s,i)=>s+(i.qty||0)*(i.rate||0),0);
+  const handling = sub*hPct/100;
+  const net = sub+handling;
+  const gst = net*gPct/100;
+  const grand = net+gst;
+
+  const ws_data = [];
+
+  ws_data.push(['NICHE BY GN ARCHITECTS']);
+  ws_data.push(['BILL OF QUANTITIES (BOQ) — DETAILED SCOPE OF WORK']);
+  ws_data.push([]);
+  ws_data.push(['Client Name:',cn,'','','Project Ref:',pr]);
+  ws_data.push(['Project Type:',pt,'','','Valid Until:',vu]);
+  ws_data.push(['Site Address:',sd,'','','Quote Date:',qd]);
+  ws_data.push(['Prepared By:',pb,'','','GST:','Not included (charged extra)']);
+  if(notes) ws_data.push(['Notes:',notes]);
+  ws_data.push([]);
+  ws_data.push(['S.No','Category','Service / Scope of Work','Area / Location',
+    'Detailed Description','Material & Specifications','Unit','Qty',
+    'Rate (₹)','Amount (₹)','Quality / Remarks','Client Exclusions']);
+
+  let sno=1;
+  items.forEach(item=>{
+    const amt=(item.qty||0)*(item.rate||0);
+    ws_data.push([sno++,item.cat,item.scope,item.area,item.desc,item.mat,
+      item.unit,item.qty,item.rate,amt,item.rem,item.excl]);
+  });
+
+  ws_data.push([]);
+  ws_data.push(['','','','','','','','','Subtotal','',Math.round(sub),'']);
+  ws_data.push(['','','','','','','','',`Handling & Coordination Fee @ ${hPct}%`,'',Math.round(handling),'']);
+  ws_data.push(['','','','','','','','','Net Total (excl. GST)','',Math.round(net),'']);
+  ws_data.push(['','','','','','','','',`GST @ ${gPct}%`,'',Math.round(gst),'']);
+  ws_data.push(['','','','','','','','','GRAND TOTAL (incl. GST)','',Math.round(grand),'']);
+
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+  // Column widths
+  ws['!cols'] = [
+    {wch:5},{wch:18},{wch:26},{wch:16},{wch:38},{wch:38},
+    {wch:10},{wch:7},{wch:24},{wch:14},{wch:32},{wch:30}
+  ];
+
+  // Row heights
+  ws['!rows'] = [{hpt:28},{hpt:20},{hpt:8}];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'BOQ');
+
+  // ── Sheet 2: Terms ──
+  const t_data = [['TERMS OF ENGAGEMENT & PAYMENT SCHEDULE'],[]];
+  terms.forEach(t=>{
+    if(t.type==='header') t_data.push([t.label,'']);
+    else t_data.push([t.label, t.text]);
+  });
+
+  const ws2 = XLSX.utils.aoa_to_sheet(t_data);
+  ws2['!cols'] = [{wch:6},{wch:90}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Terms & Payment Schedule');
+
+  // ── Sheet 3: Items Library ──
+  const lib_data = [['Item Library — All Line Items Used'],...
+    items.map((i,idx)=>[idx+1,i.cat,i.scope,i.area,i.desc,i.mat,i.unit,i.qty,i.rate,(i.qty||0)*(i.rate||0),i.rem,i.excl])
+  ];
+  const ws3 = XLSX.utils.aoa_to_sheet(lib_data);
+  ws3['!cols'] = [{wch:5},{wch:18},{wch:26},{wch:14},{wch:36},{wch:36},{wch:8},{wch:6},{wch:10},{wch:12},{wch:30},{wch:28}];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Item Library');
+
+  const filename = `BOQ_${cn.replace(/\s+/g,'_')}_NicheGN_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb, filename);
+}
+
+// ── Init ──
+renderTerms();
+recalc();
+</script>
+</body>
+</html>
