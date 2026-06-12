@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOQ Generator v2 — Niche By GN Architects</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:13px;background:#eef0f4;color:#1a1a1a;min-height:100vh}
+.topbar{background:#1A2B4A;padding:0 24px;display:flex;align-items:center;height:52px;position:sticky;top:0;z-index:200;gap:0}
+.brand{color:#C9A84C;font-weight:700;font-size:14px;margin-right:32px;white-space:nowrap;line-height:1.2}
+.brand span{color:#aaa;font-weight:400;font-size:11px;display:block}
+.tabs{display:flex;height:100%}
+.tab-btn{padding:0 22px;color:#aaa;font-size:13px;font-weight:600;cursor:pointer;border:none;background:none;height:100%;border-bottom:3px solid transparent;transition:all .15s}
+.tab-btn:hover{color:#fff}
+.tab-btn.active{color:#C9A84C;border-bottom-color:#C9A84C}
+.topbar-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn-dl{background:#C9A84C;color:#1A2B4A;border:none;padding:8px 18px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer}
+.btn-dl:hover{background:#dfc06e}
+.stat-txt{color:#aaa;font-size:12px}
+.panel{display:none;padding:20px 24px}
+.panel.active{display:block}
+.card{background:#fff;border-radius:8px;border:1px solid #dde2ea;margin-bottom:16px;overflow:hidden}
+.card-hd{background:#f7f8fb;border-bottom:1px solid #e8eaee;padding:10px 16px;font-weight:700;font-size:12px;color:#1A2B4A;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.chev{margin-left:auto;transition:transform .18s;font-style:normal}
+.card-hd.coll .chev{transform:rotate(-90deg)}
+.card-bd{padding:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+label{display:block;font-size:11px;font-weight:600;color:#666;margin-bottom:3px}
+input,select,textarea{width:100%;padding:7px 10px;border:1px solid #cdd3de;border-radius:5px;font-size:12px;font-family:Arial,sans-serif;background:#fff;color:#1a1a1a;transition:border .12s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#1A2B4A}
+textarea{resize:vertical}
+.tbl-wrap{overflow-x:auto;margin:0 -16px;padding:0 16px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+table th{background:#253A5E;color:#fff;padding:8px 10px;text-align:left;font-weight:600;font-size:11px;white-space:nowrap;position:sticky;top:52px;z-index:10}
+table td{padding:5px 7px;border-bottom:1px solid #eef0f4;vertical-align:top}
+table tr:hover td{background:#f8f9ff}
+table td input,table td select,table td textarea{border:1px solid #e0e4ea;font-size:11px;padding:5px 7px;background:#fafbff}
+table td textarea{min-height:52px}
+.scope-sel{background:#fffbe6;border-color:#C9A84C;font-weight:600;min-width:180px}
+.scope-sel:focus{background:#fff;border-color:#1A2B4A}
+.amt-cell{font-weight:700;color:#1A2B4A;text-align:right;white-space:nowrap}
+.cat-hdr-row td{background:#1A2B4A;color:#C9A84C;font-weight:700;font-size:11px;padding:7px 10px}
+.totals{background:#f7f8fb;border:1px solid #dde2ea;border-radius:8px;padding:14px 18px;max-width:460px;margin-left:auto;margin-top:14px}
+.tr{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid #eee}
+.tr:last-child{border:none;font-size:14px;font-weight:700;color:#1A2B4A;padding-top:8px}
+.tr .am{font-weight:600;color:#253A5E}
+.grand-box{background:#1A2B4A;color:#C9A84C;padding:10px 16px;border-radius:6px;margin-top:10px;display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.pct{width:46px;display:inline;padding:2px 6px;margin:0 4px}
+.btn{padding:7px 14px;border-radius:5px;border:1px solid #cdd3de;cursor:pointer;font-size:12px;font-weight:600;background:#fff;color:#333}
+.btn:hover{background:#f0f2f5}
+.btn-primary{background:#1A2B4A;color:#C9A84C;border-color:#1A2B4A}
+.btn-primary:hover{background:#253A5E}
+.btn-save{background:#E8F5E9;color:#1E6B3C;border-color:#c0dd97}
+.btn-del{background:#fee;color:#c33;border:1px solid #fcc;padding:4px 9px;font-size:11px;border-radius:4px;cursor:pointer}
+.btn-del:hover{background:#fdd}
+.btn-sm{padding:4px 10px;font-size:11px}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:3px;font-weight:700;background:#EAF0FB;color:#1A2B4A}
+.save-st{font-size:11px;color:#1E6B3C;margin-left:8px}
+.save-st.dirty{color:#c07000}
+.empty-st{text-align:center;padding:40px;color:#bbb;font-size:13px}
+.notif{position:fixed;bottom:22px;right:22px;background:#1A2B4A;color:#C9A84C;padding:10px 18px;border-radius:7px;font-size:13px;font-weight:600;z-index:999;transform:translateY(70px);opacity:0;transition:all .22s;pointer-events:none}
+.notif.show{transform:translateY(0);opacity:1}
+.mrc-ctrl{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.tip{font-size:11px;color:#aaa}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Niche By GN Architects <span>BOQ Generator v2</span></div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('boq',this)">BOQ Generator</button>
+    <button class="tab-btn" onclick="switchTab('mrc',this)">Master Rate Card</button>
+  </div>
+  <div class="topbar-right">
+    <span class="stat-txt" id="topStat">0 items</span>
+    <span class="stat-txt" id="draftSt" style="color:#C9A84C;font-size:11px"></span>
+    <button class="btn-dl" onclick="newBoq()" style="background:#253A5E;color:#aaa">+ New BOQ</button>
+    <button class="btn-dl" onclick="exportExcel()">&#11015; Download Excel</button>
+  </div>
+</div>
+
+<!-- TAB: BOQ -->
+<div id="tab-boq" class="panel active">
+  <div class="card">
+    <div class="card-hd" onclick="toggleCard(this)">Project Details <i class="chev">&#9662;</i></div>
+    <div class="card-bd">
+      <div class="g4">
+        <div><label>Client Name</label><input id="cn" placeholder="Mr. Chhabra" onchange="saveBoqDraft()"></div>
+        <div><label>Project Type</label><input id="pt" placeholder="Full Home Renovation" onchange="saveBoqDraft()"></div>
+        <div><label>Project Ref No.</label><input id="pr" placeholder="NGC-2025-001" onchange="saveBoqDraft()"></div>
+        <div><label>Site Location</label><input id="sl" placeholder="Sector 50, Noida" onchange="saveBoqDraft()"></div>
+        <div><label>Quote Date</label><input id="qd" type="date" onchange="saveBoqDraft()"></div>
+        <div><label>Valid Until</label><input id="vu" type="date" onchange="saveBoqDraft()"></div>
+        <div><label>Prepared By</label><input id="pb" value="Niche By GN Architects" onchange="saveBoqDraft()"></div>
+        <div><label>Notes (optional)</label><input id="nt" placeholder="Scope summary or client notes..." onchange="saveBoqDraft()"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd" onclick="toggleCard(this)">
+      Bill of Quantities
+      <span class="badge" id="boqCnt" style="margin-left:6px">0 items</span>
+      <i class="chev">&#9662;</i>
+    </div>
+    <div class="card-bd">
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-primary" onclick="addRow()">+ Add Line Item</button>
+        <button class="btn" onclick="clearBoq()" style="color:#c33;border-color:#fcc">Clear All</button>
+        <span class="tip">Select Category then pick Scope — all columns auto-fill from Master Rate Card</span>
+      </div>
+      <div class="tbl-wrap">
+        <table id="boqTbl">
+          <thead><tr>
+            <th style="width:36px">#</th>
+            <th style="width:140px">Category</th>
+            <th style="width:200px">Scope of Work</th>
+            <th style="width:100px">Area / Location</th>
+            <th style="width:220px">Detailed Description</th>
+            <th style="width:220px">Material &amp; Specifications</th>
+            <th style="width:68px">Unit</th>
+            <th style="width:58px">Qty</th>
+            <th style="width:80px">Rate (&#8377;)</th>
+            <th style="width:90px">Amount (&#8377;)</th>
+            <th style="width:180px">Quality / Remarks</th>
+            <th style="width:160px">Client Exclusions</th>
+            <th style="width:36px"></th>
+          </tr></thead>
+          <tbody id="boqBody"></tbody>
+        </table>
+      </div>
+      <div class="totals">
+        <div class="tr"><span>Subtotal</span><span class="am" id="tSub">&#8377;0</span></div>
+        <div class="tr"><span>Handling &amp; Coordination <input type="number" id="hPct" value="10" min="0" max="50" class="pct" onchange="recalc()">%</span><span class="am" id="tHand">&#8377;0</span></div>
+        <div class="tr" style="font-weight:600"><span>Net Total (excl. GST)</span><span class="am" id="tNet">&#8377;0</span></div>
+        <div class="tr"><span>GST <input type="number" id="gPct" value="18" min="0" max="28" class="pct" onchange="recalc()">%</span><span class="am" id="tGst">&#8377;0</span></div>
+        <div class="tr"><span>Net+GST</span><span class="am" id="tNetGst">&#8377;0</span></div>
+        <div class="grand-box"><span>Grand Total (incl. GST)</span><span id="tGrand">&#8377;0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd coll" onclick="toggleCard(this)">Terms &amp; Payment Schedule <span style="font-size:11px;font-weight:400;color:#888;margin-left:4px">(included in export)</span><i class="chev" style="transform:rotate(-90deg)">&#9662;</i></div>
+    <div class="card-bd" style="display:none">
+      <div id="termsRows"></div>
+      <button class="btn" style="margin-top:10px" onclick="addTerm()">+ Add Term</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: MASTER RATE CARD -->
+<div id="tab-mrc" class="panel">
+  <div class="card">
+    <div class="card-hd" style="cursor:default">
+      Master Rate Card
+      <span class="badge" id="mrcCnt" style="margin-left:6px">0 items</span>
+      <span class="save-st" id="saveSt">all saved</span>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-sm btn-primary" onclick="addMrcRow()">+ Add Item</button>
+        <button class="btn btn-sm btn-save" onclick="saveMRC()">Save All</button>
+      </div>
+    </div>
+    <div class="card-bd">
+      <div class="mrc-ctrl">
+        <input id="mrcSrch" placeholder="Search scope, category..." style="max-width:240px" oninput="renderMRC()">
+        <select id="mrcCatF" style="max-width:180px" onchange="renderMRC()">
+          <option value="">All Categories</option>
+        </select>
+        <span class="tip">Edit any cell inline. Click Save All to persist. Changes instantly available in BOQ Generator.</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="mrcTbl">
+          <thead><tr>
+            <th style="width:140px">Category</th>
+            <th style="width:190px">Scope / Item Name</th>
+            <th style="width:260px">Detailed Description</th>
+            <th style="width:260px">Material &amp; Specifications</th>
+            <th style="width:70px">Unit</th>
+            <th style="width:90px">Std. Rate (&#8377;)</th>
+            <th style="width:210px">Quality / Remarks</th>
+            <th style="width:180px">Client Exclusions</th>
+            <th style="width:36px"></th>
+          </tr></thead>
+          <tbody id="mrcBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+const CATS=['CIVIL','TILE & STONE WORK','PLUMBING','FALSE CEILING','PAINT WORKS','DOORS & WINDOWS','UPVC WINDOWS & DOORS','MODULAR WORKS','WALL FINISHES','PARTITIONS','COUNTERTOPS','ELECTRICAL','FLOOR PROTECTION','FABRICATION','SPORTS INFRA','OTHER'];
+const UNITS=['SQFT','RFT','NOS.','LS','SQMT','KG','SET','BAG','LITRE','TRIP','ROOM','KITCHEN','WASHROOM','POINT'];
+
+const INIT_MRC=[
+  {id:'m1',cat:'CIVIL',scope:'Brick Work (Internal Partitions)',desc:'Construction of internal partition walls using A-Class bricks in English/Flemish bond pattern. Cement-sand mortar 1:4 ratio, laid in courses, plumbed and levelled. Curing minimum 7 days.',mat:'A-Class Red Bricks (min 75 kg/cm2 compressive strength); Cement: UltraTech/ACC 53-grade OPC; Sand: River/M-Sand; Mortar Ratio 1:4.',unit:'SQFT',rate:200,rem:'All walls +/-5mm plumb tolerance. Curing minimum 7 days mandatory.',excl:''},
+  {id:'m2',cat:'CIVIL',scope:'Plastering (Internal 2-coat)',desc:'Two-coat cement plaster: 12mm base coat (1:4) + 6mm finish coat (1:2). Surface prep, hacking, corner beads, smooth finish ready for putty/paint.',mat:'Cement: UltraTech/ACC; River Sand (washed); Corner Beads: GI/PVC; Surface flatness 5mm per 2m straightedge.',unit:'SQFT',rate:50,rem:'Final surface smooth and crack-free. Hairline cracks filled before paint.',excl:''},
+  {id:'m3',cat:'CIVIL',scope:'PCC Flooring Base (M10)',desc:'Laying PCC base layer as leveling/bedding course before tile installation. M10 grade concrete, compacted and levelled. Minimum thickness 75mm.',mat:'Cement: UltraTech OPC 43-grade; Sand: River/M-Sand; Aggregate: 20mm graded; Mix Ratio 1:3:6 (M10).',unit:'SQFT',rate:85,rem:'Surface level within +/-3mm. Minimum curing 3 days before tile work.',excl:''},
+  {id:'m4',cat:'CIVIL',scope:'Waterproofing (Dr. Fixit 7-Layer)',desc:'Dr. Fixit 7-layer waterproofing on bathroom floors and 300mm up walls. Primer, polymer mortar coats, elastomeric membrane per TDS. 24-hour ponding test.',mat:'Dr. Fixit Fastflex (elastomeric membrane); Dr. Fixit Primer; Polymer Modified Slurry. 7-layer per TDS.',unit:'SQFT',rate:180,rem:'Flood test (24-hour ponding) before tile laying. 10-year Dr. Fixit warranty.',excl:''},
+  {id:'m5',cat:'CIVIL',scope:'Dismantling & Demolition',desc:'Systematic breaking of existing floors, filler walls, tiles, old plumbing/electrical fittings. Structural walls, beams and slabs NOT touched.',mat:'Manual + mechanical tools (jackhammer, disc cutter). Scaffolding included.',unit:'SQFT',rate:30,rem:'Structural elements NOT to be touched. Report unforeseen issues immediately.',excl:''},
+  {id:'m6',cat:'CIVIL',scope:'Debris Removal & Site Cleaning',desc:'Complete clearance and disposal of all construction debris. Loading, transport and dumping at approved municipal sites.',mat:'Labour, trolleys, gunny bags, hired tipper. Dumping at approved municipal sites only.',unit:'TRIP',rate:1000,rem:'Debris removed within 48 hours. Site clean before next phase.',excl:''},
+  {id:'m7',cat:'TILE & STONE WORK',scope:'Vitrified Tile (Floor) - Standard',desc:'Supply and installation of vitrified tiles for flooring. Cutting, chemical bonding, grouting and cleaning. Slope 1:100 in bathroom floors.',mat:'Vitrified Tiles up to Rs.50/sqft; Tile Adhesive: Fosroc/Pidilite; Epoxy Grout (wet); Standard Grout (dry).',unit:'SQFT',rate:180,rem:'No hollow tile sound at handover. Slope 1:100 toward drain in bathrooms.',excl:'Tiles above Rs.50/sqft at actuals'},
+  {id:'m8',cat:'TILE & STONE WORK',scope:'Vitrified Tile (Wall) - Standard',desc:'Supply and installation of vitrified wall tiles using cement-based adhesive and chemical bonding. Anti-fungal grout in wet areas.',mat:'Vitrified Tiles up to Rs.50/sqft; Adhesive: Fosroc/Pidilite; Grout: Mapei/Laticrete; Anti-fungal grout for bathrooms.',unit:'SQFT',rate:150,rem:'Tile alignment +/-1mm. Anti-fungal grout in all wet areas.',excl:'Tiles above Rs.50/sqft at actuals'},
+  {id:'m9',cat:'PLUMBING',scope:'Full Washroom Plumbing (per washroom)',desc:'Complete new plumbing per washroom: concealed supply and drainage pipes, connection to risers, functional-grade sanitary fixtures (EWC, basin, geyser point, shower point). Pressure-tested before wall closing.',mat:'Supply: CPVC Supreme/Astral (min PN20); Drainage: PVC SWR Supreme; Pressure test at 10 bar for 30 mins; Fixtures: Functional-grade (non-branded).',unit:'WASHROOM',rate:70000,rem:'Pressure test mandatory before closing walls. Drainage slope min 1:40.',excl:'Branded/designer sanitary fixtures - client to procure'},
+  {id:'m10',cat:'PLUMBING',scope:'Kitchen Plumbing',desc:'Kitchen plumbing: supply lines (hot and cold), drainage for sink, appliance provision points. Client provides fixtures; we install.',mat:'CPVC pipes Supreme/Astral; PVC SWR drainage; Compression fittings and unions.',unit:'KITCHEN',rate:10000,rem:'Client to provide sink, tap and mixer for installation.',excl:'Sink, tap mixer, geyser - client to procure'},
+  {id:'m11',cat:'FALSE CEILING',scope:'False Ceiling (POP + GI Grid)',desc:'Heavy-gauge GI framework (main runners + cross tees) with POP board infill. Recessed provision for lights, AC vents and fans per drawings.',mat:'GI Framework: 0.6mm+ heavy gauge; POP Boards: JK/Sakarni; Self-tapping GI screws; Joints: Mesh tape + POP compound.',unit:'SQFT',rate:150,rem:'Ceiling level +/-3mm across room. Provision points for lights/fans accessible.',excl:''},
+  {id:'m12',cat:'FALSE CEILING',scope:'Gypsum Board False Ceiling',desc:'Gyproc/Saint-Gobain gypsum boards on GI framework. Taped and jointed finish, paint-ready. Better for large flat areas and curves.',mat:'GI Framework: Heavy gauge; Gypsum Board: Gyproc/Saint-Gobain 12.5mm; Joint Tape + Compound; Self-tapping screws.',unit:'SQFT',rate:165,rem:'All joints taped smooth. Moisture-resistant board within 500mm of wet areas.',excl:''},
+  {id:'m13',cat:'PAINT WORKS',scope:'POP Putty (Wall Levelling)',desc:'2 coats JK/Sakarni Wall Putty on all walls. Sanding between coats. Level within 2mm per meter before paint.',mat:'JK Wall Putty/Sakarni Wall Putty; 2 coats; Surface level 2mm per meter.',unit:'SQFT',rate:70,rem:'Sanded and dust-cleared between coats. Cracks filled with gypsum before putty.',excl:''},
+  {id:'m14',cat:'PAINT WORKS',scope:'Premium Emulsion Paint (Asian Paints)',desc:'1 coat tinted primer + 2 finish coats. Soft-sheen in living areas, Satin in wet areas. Colour from Asian Paints standard palette.',mat:'Asian Paints Royale/Apcolite Premium; Primer: Asian Paints; Application: Roller + brush for edges.',unit:'SQFT',rate:32,rem:'2-year Asian Paints warranty. Touch-up coat before handover. Colour approval mandatory.',excl:''},
+  {id:'m15',cat:'PAINT WORKS',scope:'Texture Paint / Designer Finish',desc:'Application of texture paint (sand/bark/leatherette effect) on feature wall or full room. Includes base coat, texture and sealing coat.',mat:'Asian Paints Royale Play/Nerolac Impressions Texture; Base: White primer; Sealing: Matt varnish.',unit:'SQFT',rate:85,rem:'Sample panel approval before full application.',excl:''},
+  {id:'m16',cat:'DOORS & WINDOWS',scope:'Door Refurbishment (Laminate on Existing)',desc:'Existing flush doors: surface prep, Advance/Virgo laminate on both faces, new mortise lock, SS soft-close hinges (3 per door), SS floor stopper.',mat:'Laminate: Advance/Virgo 1mm; Lock: Godrej/Dorset mortise; Hinges: SS concealed soft-close x3; Stopper: SS floor mount.',unit:'NOS.',rate:15000,rem:'Each door tested for smooth operation, positive latching, no warping post-lamination.',excl:''},
+  {id:'m17',cat:'DOORS & WINDOWS',scope:'New Internal Flush Door',desc:'New internal flush door: ISI-marked solid core shutter with laminate both faces, Sal wood frame, all hardware.',mat:'Flush Door: ISI-marked solid core 35mm; Laminate: Advance/Virgo 1mm; Frame: Sal/Ivory wood 2.5x5 inch; Hinges: SS soft-close x3; Lock: Godrej/Dorset.',unit:'NOS.',rate:22000,rem:'Door level and plumb +/-2mm. Anti-termite treatment on all wooden elements.',excl:''},
+  {id:'m18',cat:'DOORS & WINDOWS',scope:'Window Refurbishment (Existing)',desc:'Cleaning, repair and repainting of existing windows. Replacement of damaged hardware, fixing loose joints, fresh paint/polish coat.',mat:'Paint: Asian Paints Enamel/Polish; Hardware: SS latches, stays, handles; Putty: Glazing putty for glass.',unit:'NOS.',rate:8000,rem:'Cracked glass panels replaced at actuals. Hardware oiled and tested.',excl:'Full window replacement - see UPVC Windows'},
+  {id:'m19',cat:'UPVC WINDOWS & DOORS',scope:'UPVC Sliding Window (2-Track)',desc:'Supply and installation of UPVC sliding window with 2-track frame, 5mm toughened glass, SS mesh shutter and all hardware. Includes removal of existing window.',mat:'Profile: Rehau/LG Hausys/Fenesta 60mm series; Glass: 5mm toughened; Mesh: SS woven shutter; Hardware: SS handles, locks, rollers; Colour: White or as per design.',unit:'SQFT',rate:380,rem:'Lead-free PVC with UV stabilisers. Min 5-year manufacturer warranty. EN 12150 glass certification.',excl:''},
+  {id:'m20',cat:'UPVC WINDOWS & DOORS',scope:'UPVC Casement Window',desc:'UPVC casement window (single or double leaf) with friction stays, 5mm toughened glass and espagnolette locking. EPDM weathersealed.',mat:'Profile: Rehau/LG Hausys 60mm series; Glass: 5mm toughened; Hardware: Siegenia/MACO espagnolette lock and friction stays; Gasket: EPDM.',unit:'SQFT',rate:420,rem:'Friction stays support full shutter weight at 90 degrees open. Espagnolette engages min 3 points.',excl:''},
+  {id:'m21',cat:'UPVC WINDOWS & DOORS',scope:'UPVC Fixed Window (Non-Openable)',desc:'UPVC fixed (non-openable) window with sealed 5mm toughened glass. For large glass areas, staircase or feature windows.',mat:'Profile: Rehau/LG Hausys 60mm series; Glass: 5mm toughened (or 4+12+4 DGU if specified); Bead fixing.',unit:'SQFT',rate:320,rem:'All perimeter joints sealed with Dow Corning/Sika neutral cure silicone. No visible gaps.',excl:'DGU unit charged at actuals if opted'},
+  {id:'m22',cat:'UPVC WINDOWS & DOORS',scope:'UPVC Sliding Door (Balcony/Terrace)',desc:'Large UPVC sliding door for balcony/terrace. Multi-point locking, 6mm toughened glass, low threshold, SS mesh panel.',mat:'Profile: Rehau/LG Hausys 70mm heavy series; Glass: 6mm toughened; Hardware: Heavy-duty rollers and multi-point lock; Mesh: SS fly mesh; Threshold: Aluminium low-threshold.',unit:'SQFT',rate:450,rem:'Rollers rated min 100kg panel weight. Low threshold for accessibility. Safety sticker on glass.',excl:''},
+  {id:'m23',cat:'UPVC WINDOWS & DOORS',scope:'UPVC French Door / Tilt-and-Turn',desc:'UPVC French door or Tilt-and-Turn window. Tilt-and-turn hardware allows inward tilt (ventilation) and full side-swing.',mat:'Profile: Rehau/LG Hausys 70mm series; Hardware: Siegenia/MACO tilt-and-turn with child safety; Glass: 5mm toughened; Gasket: EPDM.',unit:'SQFT',rate:480,rem:'Tilt-and-turn tested in both modes before handover. Child safety restrict function demonstrated.',excl:''},
+  {id:'m24',cat:'MODULAR WORKS',scope:'Full Modular Kitchen',desc:'Fully engineered modular kitchen: base units with tandem drawers, pull-outs and bottle units; wall units; loft cabinets. Shutter: laminate. Layout per AutoCAD drawing.',mat:'Carcass: HDHMR 18mm (Action/Century) - moisture and borer resistant; Shutters: 18mm Ply + 1mm Virgo/Advance laminate; Hinges: Hettich/Ebco soft-close; Drawers: Ebco tandem soft-close; Handles: Aluminium profile.',unit:'SQFT',rate:2200,rem:'All carcass edges ABS edge-banded. Tandem drawers with soft close mandatory. Min 25kg load rating per drawer.',excl:'Accessories (cutlery inserts, magic corners), Appliances (chimney, hob, oven, dishwasher)'},
+  {id:'m25',cat:'MODULAR WORKS',scope:'Wardrobe - Full Height Swing',desc:'Full-height modular swing wardrobe. Internal: double hanging, loft storage, 4 shelves, 2 tandem drawers. Per AutoCAD layout.',mat:'Carcass: Commercial Ply 19mm Greenply/Century; Shutters: 12mm Ply + 1mm Advance/Virgo laminate; Hinges: Ozone/Ebco soft-close min 6 per shutter; Handles: Ebco aluminium profile; Lock: Ebco centralized.',unit:'SQFT',rate:1800,rem:'All hinges 3D adjustable. Tandem soft-close drawers. Internal laminate off-white.',excl:'HDHMR carcass upgrade at additional cost'},
+  {id:'m26',cat:'MODULAR WORKS',scope:'Wardrobe - Sliding (2-Track)',desc:'Modular sliding wardrobe with 2-track aluminium top-hung mechanism. Internal: hanging rail, shelves, drawer unit.',mat:'Carcass: Commercial Ply 19mm Greenply/Century; Shutters: 12mm Ply + 1mm Virgo laminate; Track: Ebco/Ozone aluminium top-hung system; Handles: Recessed aluminium.',unit:'SQFT',rate:1950,rem:'Top-hung system mandatory - no floor track. Min 40kg load rating per shutter.',excl:''},
+  {id:'m27',cat:'MODULAR WORKS',scope:'TV Unit + Storage Wall',desc:'Custom TV unit with back panel, floating shelves, side storage cabinets and cable management.',mat:'Carcass: 18mm Commercial Ply; Shutters: 12mm Ply + 1mm laminate; Back panel: 6mm ply; Hardware: Ebco/Ozone soft-close.',unit:'SQFT',rate:1600,rem:'Cable management grommets mandatory. Back panel finish per design approval.',excl:''},
+  {id:'m28',cat:'MODULAR WORKS',scope:'Bathroom Vanity (Wall-Mounted)',desc:'Wall-mounted modular vanity with 2 soft-close shutters/drawers, open shelf and backlit LED mirror 600x900mm.',mat:'Carcass: 18mm WPC/Marine Ply (moisture-resistant mandatory); Shutters: 12mm Ply + Virgo laminate; Mirror: LED IP44 rated aluminium frame; Hardware: SS 304.',unit:'NOS.',rate:12000,rem:'WPC/Marine ply mandatory in wet areas. All edges 2mm ABS edge-banded.',excl:'Countertop - separate line item'},
+  {id:'m29',cat:'MODULAR WORKS',scope:'Study Unit / Work Desk',desc:'Modular study unit with 25mm table top, overhead bookshelf with shutter, 3-drawer pedestal and cable management.',mat:'Carcass: 18mm Commercial Ply Greenply/Century; Table Top: 25mm Ply with 1.5mm laminate; Shutters: 12mm Ply + Virgo laminate; Hardware: Ozone/Ebco.',unit:'SQFT',rate:1800,rem:'Cable management grommets in table top. Back panel 6mm ply.',excl:''},
+  {id:'m30',cat:'WALL FINISHES',scope:'Feature Wall (Moulding + Wallpaper)',desc:'Decorative feature wall with MDF/PU moulding profiles in accent colour and designer wallpaper inlay panels.',mat:'MDF/PU Moulding: 50mm profile; Wallpaper: Designer (client selection within budget); Adhesive: Pidilite paste; Paint: Asian Paints premium for mouldings.',unit:'SQFT',rate:550,rem:'Moulding fixed with adhesive and pin-nails, filled and painted smooth. Wallpaper: no bubbles or seams.',excl:'Wallpaper above Rs.80/sqft at actuals'},
+  {id:'m31',cat:'WALL FINISHES',scope:'WPC Fluted / Louver Wall Panel',desc:'Decorative vertical fluted or louver WPC wall panelling on GI framework. Pre-finished.',mat:'WPC Fluted Panel: 2800mm length; Framework: GI hollow section; Finish: Paint/wood tone per design; Concealed clip-fixing.',unit:'SQFT',rate:650,rem:'Panels pre-finished before installation. Concealed clips - no visible screw heads.',excl:''},
+  {id:'m32',cat:'WALL FINISHES',scope:'Mirror Wall (Safety Backed)',desc:'Full-height or feature mirror panel with anti-shatter safety backing film and bevelled/polished edge.',mat:'Mirror: 5mm silver with safety backing film (mandatory); Edge: Bevelled or polished; Fixing: Mirror screws with rubber washers or adhesive clips.',unit:'SQFT',rate:380,rem:'Safety backing film mandatory. Tested for min 25kg/sqft hold.',excl:''},
+  {id:'m33',cat:'PARTITIONS',scope:'Shower Partition (Sliding Glass)',desc:'Sliding glass shower partition with SS hardware. 8mm toughened glass. EN 12150 certified.',mat:'Glass: 8mm toughened/tempered (EN 12150); Hardware: SS 304 sliding track, handle and wall clamps; Finish: Matte SS or chrome.',unit:'NOS.',rate:36000,rem:'EN 12150 certified glass mandatory. Anti-fungal silicone at all junctions.',excl:''},
+  {id:'m34',cat:'PARTITIONS',scope:"Shower Cubicle (3-Sided Enclosure)",desc:"5'x5' enclosed shower cubicle in master bathroom with toughened glass on 3 sides. SS tray or tiled floor. Full silicone seal.",mat:'Glass: 8mm toughened panels; Frame: SS 304 or frameless patch fittings; Tray: Acrylic/tiled per design; Drain: SS floor trap.',unit:'NOS.',rate:55000,rem:'Drain at lowest point with adequate fall. Full silicone seal glass-wall-floor.',excl:''},
+  {id:'m35',cat:'PARTITIONS',scope:'Decorative Room Divider (Metal Frame)',desc:'Feature room-divider partition: MS frame with metal jaali/louver/glass infill. Fixed to floor and ceiling.',mat:'Frame: MS hollow section 40x40mm powder coated; Infill: Metal jaali/louver/glass per design; Finish: Matte black powder coat.',unit:'SQFT',rate:1450,rem:'Anchored to floor and ceiling. Not structural.',excl:''},
+  {id:'m36',cat:'COUNTERTOPS',scope:'Granite Countertop (Kitchen)',desc:'Granite slab countertop with bevelled/bullnose edge. Cut-outs for sink and hob. Joints sealed with colour-matched epoxy.',mat:'Granite: Indian Black/Absolute Black/Kashmir White (standard range up to Rs.80/sqft slab); Thickness: 20mm polished; Edge: Bevelled; Adhesive: Epoxy mortar.',unit:'SQFT',rate:350,rem:'Cut-outs by stone cutter with diamond blade. Colour-matched epoxy joints. No visible seams.',excl:'Granite above Rs.80/sqft at actuals'},
+  {id:'m37',cat:'COUNTERTOPS',scope:'Quartz / Engineered Stone Countertop',desc:'Quartz or engineered stone countertop. Non-porous, stain and heat resistant. Cut-outs for sink and hob included.',mat:'Quartz: Calacatta/Galaxy White (Pokarna/Silestone standard range); Thickness: 18mm; Edge: Straight or bevelled.',unit:'SQFT',rate:650,rem:'Non-porous - no annual sealing required. CNC precision cut-outs.',excl:'Premium quartz above Rs.400/sqft at actuals'},
+  {id:'m38',cat:'COUNTERTOPS',scope:'Bathroom Vanity Countertop',desc:'Granite or nano tile countertop for vanity. Basin cut-out included. Anti-fungal silicone bead at wall junction.',mat:'Granite: Standard Indian origin 20mm OR Nano Tile 600x600 full-body; Adhesive: tile adhesive + epoxy grout; Anti-fungal silicone at wall junction.',unit:'SQFT',rate:350,rem:'Anti-fungal silicone bead mandatory. No visible seams at basin cut-out.',excl:''},
+  {id:'m39',cat:'ELECTRICAL',scope:'Full Home Electrical Wiring',desc:'Complete concealed wiring: power, light, fan and AC points. DB box, conduits, GI boxes, IS 732 standard, MCBs, RCCB. Circuit diagram at handover.',mat:'Conduits: AKG ISI-marked rigid PVC; Cables: Polycab/Havells FR ISI-marked; MCBs: L&T; DB Box: L&T 12-way; Switches/Sockets: Legrand Arteor/Allzy.',unit:'SQFT',rate:200,rem:'RCCB mandatory in DB. Load test before handover. Circuit diagram provided.',excl:'Fans, light fixtures - client to procure; we will install'},
+  {id:'m40',cat:'ELECTRICAL',scope:'AC Piping + Drainage',desc:'Refrigerant copper piping (insulated) and PVC drainage for all AC units. Concealed routing. Nitrogen pressure test before closing.',mat:'Refrigerant Pipe: Malaysian copper ACR grade, Armaflex insulation; Drainage: Supreme UPVC SWR; Nitrogen pressure test before closing.',unit:'RFT',rate:850,rem:'Nitrogen pressure test before closing. Drainage slope min 1:50.',excl:'AC units - client to procure; brand technician to install'},
+  {id:'m41',cat:'FLOOR PROTECTION',scope:'Floor Protection During Construction',desc:'Protection of all flooring using bubble wrap + corrugated sheet + tape before modular and finishing works.',mat:'Bubble wrap 5mm; Corrugated cardboard 3-ply; Brown packing tape.',unit:'LS',rate:25000,rem:'Mandatory before any modular or finishing work. Damage to unprotected flooring is contractor liability.',excl:''},
+  {id:'m42',cat:'FABRICATION',scope:'Main Gate (Aluminium Louver + HPL)',desc:'Main entry gate: Jindal SS hollow section frame, aluminium louver cladding on front, HPL panel on back. Akzo Nobel matt black powder coat 12-year warranty.',mat:'Frame: SS Jindal Steel hollow pipe; Front: Aluminium louver (anodized); Back: HPL panel; Powder Coat: Akzo Nobel matt texture black 12-yr warranty; Accessories: Heavy-duty hinges, SS latch, drop bolt.',unit:'SQFT',rate:1200,rem:'Leveling feet or wheel if span >4ft. Powder coat per Akzo Nobel warranty.',excl:'Post scope to be confirmed separately'},
+  {id:'m43',cat:'FABRICATION',scope:'MS Railing (Balcony / Staircase)',desc:'MS tubular railing for balcony or staircase. Powder-coated finish. SS or aluminium capping on top handrail.',mat:'MS Hollow Section: 40x40mm and 25x25mm infill balusters; Handrail: MS with SS capping; Powder Coat: Akzo Nobel.',unit:'RFT',rate:1800,rem:'Railing height min 1000mm. Load test: 75kg horizontal force at top rail.',excl:''},
+  {id:'m44',cat:'SPORTS INFRA',scope:'Pickleball Court (Full, Acrylic Surface)',desc:'Full pickleball court (20x44 ft): site leveling, M20 RCC base 100mm, acrylic sports coating 2 base + 2 colour coats, USA Pickleball standard markings, net post installation, perimeter fencing.',mat:'Concrete: M20 RCC 100mm; Surface: Acrylic Sports Coating (2 base + 2 colour); Line Marking: Thermoplastic per USA Pickleball; Net Posts: GI powder coated; Fencing: GI chain link 10ft.',unit:'NOS.',rate:350000,rem:'Surface slope max 1% for drainage. Dimensions 20x44ft. Net height 34 inches centre, 36 inches sides.',excl:'Portable pickleball net, seating, lighting fixtures'},
+  {id:'m45',cat:'SPORTS INFRA',scope:'Basketball Court (Half Court)',desc:'Half basketball court (47x50 ft): site leveling, M20 RCC base, acrylic sports coating, FIBA standard markings, backboard and ring.',mat:'Concrete: M20 RCC 100mm; Surface: Acrylic Coating (2 base + 2 colour); Markings: Thermoplastic; Backboard: FRP 1800x1050mm; Ring: 18-inch powder coated.',unit:'NOS.',rate:250000,rem:'Backboard height 10ft. FIBA line marking standards.',excl:'Lighting, glass backboard upgrade, spectator seating'},
+  {id:'m46',cat:'SPORTS INFRA',scope:'Multi-Sport Court (PU Flooring)',desc:'Multi-sport court (badminton/basketball/volleyball) with dual-use markings and PU sports flooring on concrete base.',mat:'Concrete: M20 RCC; Flooring: PU Sports 8mm EPDM based; Multi-sport markings in different colours per sport.',unit:'SQFT',rate:200,rem:'Different colour markings per sport. Surface hardness within IFF/BWF specs.',excl:'Equipment (nets, poles, rings), lighting'},
+  {id:'m47',cat:'SPORTS INFRA',scope:'Sports Court Fencing (GI Chain Link)',desc:'GI chain link fencing around sports court perimeter. Height 10-12ft. Gate with latch.',mat:'Posts: MS hollow section 50x50mm powder coated; Chain Link: GI 3.5mm wire 2x2 inch mesh; Gate: MS frame with SS latch.',unit:'RFT',rate:850,rem:'Posts in concrete at 6ft centres. Gate with floor anchor.',excl:''},
+];
+
+let mrcData=[], boqItems=[], terms=[];
+const DTERMS=[
+  {type:'hdr',label:'PAYMENT SCHEDULE'},
+  {label:'1.',text:'30% Advance on signing agreement. Work commences post payment clearance.'},
+  {label:'2.',text:'20% on Milestone 1: Structural & Civil complete (brick work, plastering, demolition done).'},
+  {label:'3.',text:'20% on Milestone 2: MEP Rough-In complete (electrical conduits, plumbing, false ceiling framework).'},
+  {label:'4.',text:'20% on Milestone 3: Finishing Works complete (tiles, paint, modular installation, hardware).'},
+  {label:'5.',text:'10% Final: On site handover, snagging closure, and receipt of all warranties.'},
+  {type:'hdr',label:'WARRANTY'},
+  {label:'6.',text:'Modular Works: 1-year workmanship warranty. Hardware: OEM warranty (Ebco/Hettich/Ozone).'},
+  {label:'7.',text:'Waterproofing (Dr. Fixit): 10-year manufacturer warranty with treated area certificate.'},
+  {label:'8.',text:'Paint (Asian Paints): 2-year manufacturer warranty with warranty card issued at handover.'},
+  {label:'9.',text:'UPVC Windows & Doors: Min 5-year manufacturer warranty on profiles and hardware.'},
+  {label:'10.',text:'Electrical: 1-year workmanship warranty. Cables/MCBs: OEM warranty.'},
+  {type:'hdr',label:'GENERAL'},
+  {label:'11.',text:'GST at applicable rate (currently 18%) is not included and will be charged separately.'},
+  {label:'12.',text:'Items under Client Exclusions are NOT included. Client to procure and deliver to site.'},
+  {label:'13.',text:'Any item not in this BOQ is excluded. Additional work quoted and approved in writing.'},
+  {label:'14.',text:'Client to ensure clear site access, power supply and water throughout project duration.'},
+  {label:'15.',text:'This quotation is valid for 30 days from date of issue.'},
+];
+
+function init(){
+  const s=localStorage.getItem('niche_mrc_v2');
+  mrcData=s?JSON.parse(s):JSON.parse(JSON.stringify(INIT_MRC));
+  terms=JSON.parse(JSON.stringify(DTERMS));
+  const bsaved=localStorage.getItem('niche_boq_draft');
+  if(bsaved){
+    try{
+      const d=JSON.parse(bsaved);
+      boqItems=d.items||[];
+      ['cn','pt','pr','sl','qd','vu','pb','nt'].forEach(id=>{if(d[id])document.getElementById(id).value=d[id];});
+    }catch(e){boqItems=[];}
+  } else {
+    document.getElementById('qd').value=new Date().toISOString().slice(0,10);
+    document.getElementById('pb').value='Niche By GN Architects';
+  }
+  buildCatFilter();
+  renderMRC();
+  renderTerms();
+  renderBoq();
+  recalc();
+}
+
+function saveBoqDraft(){
+  const d={items:boqItems};
+  ['cn','pt','pr','sl','qd','vu','pb','nt'].forEach(id=>{d[id]=document.getElementById(id).value;});
+  localStorage.setItem('niche_boq_draft',JSON.stringify(d));
+  const el=document.getElementById('draftSt');
+  if(el){el.textContent='draft saved ✓';setTimeout(()=>{el.textContent='';},1800);}
+}
+
+function newBoq(){
+  if(!confirm('Start a new BOQ? Current work will be cleared.')) return;
+  boqItems=[];
+  localStorage.removeItem('niche_boq_draft');
+  ['cn','pt','pr','sl','vu','nt'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('qd').value=new Date().toISOString().slice(0,10);
+  document.getElementById('pb').value='Niche By GN Architects';
+  renderBoq();recalc();
+  notify('New BOQ started');
+}
+
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function toggleCard(hd){
+  hd.classList.toggle('coll');
+  const bd=hd.nextElementSibling;
+  bd.style.display=bd.style.display==='none'?'':'none';
+}
+
+function buildCatFilter(){
+  const sel=document.getElementById('mrcCatF');
+  CATS.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+}
+
+function renderMRC(){
+  const srch=(document.getElementById('mrcSrch').value||'').toLowerCase();
+  const cf=document.getElementById('mrcCatF').value;
+  const filtered=mrcData.filter(r=>(!cf||r.cat===cf)&&(!srch||r.scope.toLowerCase().includes(srch)||r.cat.toLowerCase().includes(srch)||(r.desc||'').toLowerCase().includes(srch)));
+  document.getElementById('mrcCnt').textContent=mrcData.length+' items';
+  const tbody=document.getElementById('mrcBody');
+  tbody.innerHTML='';
+  let prev=null;
+  filtered.forEach(row=>{
+    if(row.cat!==prev){
+      const h=document.createElement('tr');
+      h.className='cat-hdr-row';
+      const cnt=mrcData.filter(r=>r.cat===row.cat).length;
+      h.innerHTML=`<td colspan="9">${row.cat} <span class="badge" style="background:rgba(201,168,76,.3);color:#C9A84C">${cnt}</span></td>`;
+      tbody.appendChild(h);
+      prev=row.cat;
+    }
+    const co=CATS.map(c=>`<option value="${c}" ${row.cat===c?'selected':''}>${c}</option>`).join('');
+    const uo=UNITS.map(u=>`<option value="${u}" ${row.unit===u?'selected':''}>${u}</option>`).join('');
+    const tr=document.createElement('tr');
+    tr.id='mrc-'+row.id;
+    tr.innerHTML=`
+      <td><select style="min-width:130px" onchange="mc('${row.id}','cat',this.value)">${co}</select></td>
+      <td><textarea style="min-width:170px;min-height:48px" onchange="mc('${row.id}','scope',this.value)">${x(row.scope)}</textarea></td>
+      <td><textarea style="min-width:240px;min-height:58px" onchange="mc('${row.id}','desc',this.value)">${x(row.desc)}</textarea></td>
+      <td><textarea style="min-width:240px;min-height:58px" onchange="mc('${row.id}','mat',this.value)">${x(row.mat)}</textarea></td>
+      <td><select onchange="mc('${row.id}','unit',this.value)">${uo}</select></td>
+      <td><input type="number" value="${row.rate}" min="0" style="min-width:80px" onchange="mc('${row.id}','rate',parseFloat(this.value)||0)"></td>
+      <td><textarea style="min-width:190px;min-height:48px" onchange="mc('${row.id}','rem',this.value)">${x(row.rem||'')}</textarea></td>
+      <td><textarea style="min-width:160px;min-height:48px" onchange="mc('${row.id}','excl',this.value)">${x(row.excl||'')}</textarea></td>
+      <td><button class="btn-del" onclick="delMrc('${row.id}')">&#10005;</button></td>`;
+    tbody.appendChild(tr);
+  });
+  if(!filtered.length) tbody.innerHTML='<tr><td colspan="9" style="text-align:center;padding:24px;color:#aaa">No items match.</td></tr>';
+}
+
+function mc(id,f,v2){
+  const r=mrcData.find(r=>r.id===id);
+  if(r){r[f]=v2;markDirty();}
+}
+
+function markDirty(){
+  const s=document.getElementById('saveSt');
+  s.textContent='unsaved changes';
+  s.className='save-st dirty';
+}
+
+function addMrcRow(){
+  // Build category picker modal
+  const overlay=document.createElement('div');
+  overlay.style='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:flex;align-items:center;justify-content:center';
+  const box=document.createElement('div');
+  box.style='background:#fff;border-radius:10px;padding:24px 28px;min-width:320px;box-shadow:0 8px 32px rgba(0,0,0,.18)';
+  box.innerHTML=`
+    <div style="font-weight:700;font-size:14px;color:#1A2B4A;margin-bottom:14px">Select Category for New Item</div>
+    <select id="newCatSel" style="width:100%;padding:9px 10px;border:1px solid #cdd3de;border-radius:5px;font-size:13px;margin-bottom:16px">
+      ${CATS.map(c=>`<option value="${c}">${c}</option>`).join('')}
+    </select>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="this.closest('.mrc-modal').remove()" style="padding:8px 16px;border-radius:5px;border:1px solid #cdd3de;cursor:pointer;font-size:12px;background:#fff">Cancel</button>
+      <button id="confirmCatBtn" style="padding:8px 16px;border-radius:5px;border:none;background:#1A2B4A;color:#C9A84C;font-weight:700;font-size:12px;cursor:pointer">Add Item</button>
+    </div>`;
+  box.className='mrc-modal';
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+  document.getElementById('confirmCatBtn').onclick=()=>{
+    const cat=document.getElementById('newCatSel').value;
+    overlay.remove();
+    const id='m'+Date.now();
+    mrcData.push({id,cat,scope:'New Scope Item',desc:'',mat:'',unit:'SQFT',rate:0,rem:'',excl:''});
+    // remove category filter so new item is visible
+    document.getElementById('mrcCatF').value='';
+    document.getElementById('mrcSrch').value='';
+    renderMRC();
+    saveMRC();
+    // scroll to the new row
+    setTimeout(()=>{
+      const el=document.getElementById('mrc-'+id);
+      if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.background='#fffbe6';}
+    },80);
+  };
+}
+
+function delMrc(id){
+  if(!confirm('Delete this item from Master Rate Card?')) return;
+  mrcData=mrcData.filter(r=>r.id!==id);
+  renderMRC();
+  saveMRC();
+  notify('Item deleted');
+}
+
+function saveMRC(){
+  localStorage.setItem('niche_mrc_v2',JSON.stringify(mrcData));
+  const s=document.getElementById('saveSt');
+  s.textContent='all saved ✓';
+  s.className='save-st';
+  notify('Master Rate Card saved ✓');
+}
+
+function addRow(){
+  const id='b'+Date.now();
+  boqItems.push({id,cat:'CIVIL',scope:'',area:'',desc:'',mat:'',unit:'SQFT',qty:0,rate:0,rem:'',excl:''});
+  renderBoq();
+  recalc();
+  saveBoqDraft();
+  setTimeout(()=>{
+    const last=document.querySelector('#boqBody tr:last-child');
+    if(last) last.scrollIntoView({behavior:'smooth',block:'nearest'});
+  },60);
+}
+
+function renderBoq(){
+  const tbody=document.getElementById('boqBody');
+  if(!boqItems.length){
+    tbody.innerHTML='<tr><td colspan="13"><div class="empty-st">No items yet — click <strong>+ Add Line Item</strong> to begin.<br>Pick a category then select scope to auto-fill all columns.</div></td></tr>';
+    document.getElementById('boqCnt').textContent='0 items';
+    document.getElementById('topStat').textContent='0 items';
+    return;
+  }
+  tbody.innerHTML='';
+  boqItems.forEach((item,idx)=>{
+    const co=CATS.map(c=>`<option value="${c}" ${item.cat===c?'selected':''}>${c}</option>`).join('');
+    const scOpts=getScopeOpts(item.cat,item.scope);
+    const uo=UNITS.map(u=>`<option value="${u}" ${item.unit===u?'selected':''}>${u}</option>`).join('');
+    const amt=Math.round((item.qty||0)*(item.rate||0));
+    const tr=document.createElement('tr');
+    tr.id='boq-'+item.id;
+    tr.innerHTML=`
+      <td style="text-align:center;color:#999;font-weight:700;font-size:11px">${idx+1}</td>
+      <td><select style="min-width:130px" onchange="onCat('${item.id}',this.value)">${co}</select></td>
+      <td><select class="scope-sel" onchange="onScope('${item.id}',this.value)">${scOpts}</select></td>
+      <td><input value="${x(item.area)}" placeholder="e.g. Kitchen" onchange="bf('${item.id}','area',this.value)" style="min-width:88px"></td>
+      <td><textarea onchange="bf('${item.id}','desc',this.value)" style="min-width:200px;min-height:58px">${x(item.desc)}</textarea></td>
+      <td><textarea onchange="bf('${item.id}','mat',this.value)" style="min-width:200px;min-height:58px">${x(item.mat)}</textarea></td>
+      <td><select id="${item.id}-unit" onchange="bf('${item.id}','unit',this.value)">${uo}</select></td>
+      <td><input type="number" value="${item.qty||''}" min="0" style="min-width:52px" onchange="bf('${item.id}','qty',parseFloat(this.value)||0);recalc()"></td>
+      <td><input type="number" value="${item.rate||''}" min="0" style="min-width:70px" onchange="bf('${item.id}','rate',parseFloat(this.value)||0);recalc()"></td>
+      <td class="amt-cell">&#8377;${amt.toLocaleString('en-IN')}</td>
+      <td><textarea onchange="bf('${item.id}','rem',this.value)" style="min-width:160px;min-height:50px">${x(item.rem)}</textarea></td>
+      <td><textarea onchange="bf('${item.id}','excl',this.value)" style="min-width:140px;min-height:50px;color:#b06000;font-style:italic">${x(item.excl)}</textarea></td>
+      <td><button class="btn-del" onclick="delBoq('${item.id}')">&#10005;</button></td>`;
+    tbody.appendChild(tr);
+  });
+  const c=boqItems.length+' items';
+  document.getElementById('boqCnt').textContent=c;
+  document.getElementById('topStat').textContent=c;
+}
+
+function getScopeOpts(cat,cur){
+  const matches=mrcData.filter(r=>r.cat===cat);
+  let o='<option value="">— select scope —</option>';
+  matches.forEach(r=>{o+=`<option value="${x(r.scope)}" ${r.scope===cur?'selected':''}>${r.scope}</option>`;});
+  const isCustom=cur&&!matches.find(r=>r.scope===cur);
+  o+=`<option value="__custom__" ${isCustom?'selected':''}>&#9998; Custom entry</option>`;
+  return o;
+}
+
+function onCat(id,val){
+  const item=boqItems.find(i=>i.id===id);
+  if(!item) return;
+  item.cat=val; item.scope=''; item.desc=''; item.mat=''; item.rem=''; item.excl='';
+  renderBoq(); recalc(); saveBoqDraft();
+}
+
+function onScope(id,val){
+  const item=boqItems.find(i=>i.id===id);
+  if(!item||val==='__custom__'||!val) return;
+  const m=mrcData.find(r=>r.cat===item.cat&&r.scope===val);
+  if(m){item.scope=m.scope;item.desc=m.desc;item.mat=m.mat;item.unit=m.unit;item.rate=m.rate;item.rem=m.rem;item.excl=m.excl;}
+  else item.scope=val;
+  renderBoq(); recalc(); saveBoqDraft();
+  notify('Auto-filled from Master Rate Card ✓');
+}
+
+function bf(id,f,v2){const item=boqItems.find(i=>i.id===id);if(item){item[f]=v2;saveBoqDraft();}}
+
+function delBoq(id){boqItems=boqItems.filter(i=>i.id!==id);renderBoq();recalc();saveBoqDraft();}
+
+function clearBoq(){
+  if(!boqItems.length) return;
+  if(!confirm('Clear all BOQ items?')) return;
+  boqItems=[];renderBoq();recalc();saveBoqDraft();
+}
+
+function recalc(){
+  const sub=boqItems.reduce((s,i)=>s+(i.qty||0)*(i.rate||0),0);
+  const hp=parseFloat(document.getElementById('hPct').value)||0;
+  const gp=parseFloat(document.getElementById('gPct').value)||0;
+  const h=sub*hp/100, net=sub+h, gst=net*gp/100, grand=net+gst;
+  const f=n=>'&#8377;'+Math.round(n).toLocaleString('en-IN');
+  document.getElementById('tSub').innerHTML=f(sub);
+  document.getElementById('tHand').innerHTML=f(h);
+  document.getElementById('tNet').innerHTML=f(net);
+  document.getElementById('tGst').innerHTML=f(gst);
+  document.getElementById('tNetGst').innerHTML=f(net+gst);
+  document.getElementById('tGrand').innerHTML=f(grand);
+  document.querySelectorAll('.amt-cell').forEach((cell,i)=>{
+    if(boqItems[i]) cell.innerHTML='&#8377;'+Math.round((boqItems[i].qty||0)*(boqItems[i].rate||0)).toLocaleString('en-IN');
+  });
+}
+
+function addTerm(){terms.push({label:(terms.filter(t=>!t.type).length+1)+'.',text:''});renderTerms();}
+function renderTerms(){
+  const c=document.getElementById('termsRows');c.innerHTML='';
+  terms.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.style='display:flex;gap:8px;margin-bottom:6px;align-items:flex-start';
+    if(t.type==='hdr'){
+      d.innerHTML=`<input value="${x(t.label)}" onchange="terms[${i}].label=this.value" style="width:160px;font-weight:700;background:#EAF0FB;color:#1A2B4A">
+      <span style="font-size:11px;color:#aaa;flex:1;padding:8px 0">section header</span>
+      <button class="btn-del" onclick="terms.splice(${i},1);renderTerms()">&#10005;</button>`;
+    } else {
+      d.innerHTML=`<input value="${x(t.label)}" onchange="terms[${i}].label=this.value" style="width:40px;text-align:center">
+      <textarea style="flex:1;min-height:34px" onchange="terms[${i}].text=this.value">${x(t.text||'')}</textarea>
+      <button class="btn-del" onclick="terms.splice(${i},1);renderTerms()">&#10005;</button>`;
+    }
+    c.appendChild(d);
+  });
+}
+
+function exportExcel(){
+  if(!boqItems.length){notify('Add at least one item first');return;}
+  const wb=XLSX.utils.book_new();
+  const get=id=>(document.getElementById(id)||{}).value||'';
+  const cn=get('cn')||'Client';
+  const hp=parseFloat(get('hPct'))||0, gp=parseFloat(get('gPct'))||0;
+  const sub=boqItems.reduce((s,i)=>s+(i.qty||0)*(i.rate||0),0);
+  const hand=sub*hp/100, net=sub+hand, gst=net*gp/100, grand=net+gst;
+  const r=n=>Math.round(n);
+  const rows=[
+    ['NICHE BY GN ARCHITECTS'],
+    ['BILL OF QUANTITIES (BOQ) - DETAILED SCOPE OF WORK'],
+    [],
+    ['Client Name:',cn,'','','Project Ref:',get('pr')],
+    ['Project Type:',get('pt'),'','','Quote Date:',get('qd')],
+    ['Site Address:',get('sl'),'','','Valid Until:',get('vu')],
+    ['Prepared By:',get('pb'),'','','GST:','Not included (charged extra)'],
+    [],
+    ['S.No','Category','Scope of Work','Area / Location','Detailed Description','Material & Specifications','Unit','Qty','Rate (INR)','Amount (INR)','Quality / Remarks','Client Exclusions']
+  ];
+  let sno=1;
+  boqItems.forEach(item=>{
+    rows.push([sno++,item.cat,item.scope,item.area,item.desc,item.mat,item.unit,item.qty||0,item.rate||0,r((item.qty||0)*(item.rate||0)),item.rem,item.excl]);
+  });
+  rows.push([],[],['','','','','','','','','Subtotal','',r(sub),'']);
+  rows.push(['','','','','','','','',`Handling & Coordination @ ${hp}%`,'',r(hand),'']);
+  rows.push(['','','','','','','','','Net Total (excl. GST)','',r(net),'']);
+  rows.push(['','','','','','','','',`GST @ ${gp}%`,'',r(gst),'']);
+  rows.push(['','','','','','','','','GRAND TOTAL (incl. GST)','',r(grand),'']);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:5},{wch:18},{wch:28},{wch:14},{wch:40},{wch:40},{wch:10},{wch:7},{wch:26},{wch:14},{wch:32},{wch:28}];
+  XLSX.utils.book_append_sheet(wb,ws,'BOQ');
+  const t2=[['TERMS OF ENGAGEMENT & PAYMENT SCHEDULE'],[]];
+  terms.forEach(t=>{t.type==='hdr'?t2.push([t.label,'']):t2.push([t.label,t.text]);});
+  const ws2=XLSX.utils.aoa_to_sheet(t2);ws2['!cols']=[{wch:6},{wch:90}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Terms & Payment Schedule');
+  const t3=[['MASTER RATE CARD'],['Category','Scope','Description','Material & Specs','Unit','Std. Rate (INR)','Remarks','Client Exclusions']];
+  mrcData.forEach(r2=>t3.push([r2.cat,r2.scope,r2.desc,r2.mat,r2.unit,r2.rate,r2.rem,r2.excl]));
+  const ws3=XLSX.utils.aoa_to_sheet(t3);ws3['!cols']=[{wch:18},{wch:28},{wch:38},{wch:38},{wch:8},{wch:12},{wch:30},{wch:28}];
+  XLSX.utils.book_append_sheet(wb,ws3,'Master Rate Card');
+  XLSX.writeFile(wb,`BOQ_${cn.replace(/\s+/g,'_')}_NicheGN_${new Date().toISOString().slice(0,10)}.xlsx`);
+  notify('Excel downloaded ✓');
+}
+
+function x(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function notify(msg){const n=document.getElementById('notif');n.textContent=msg;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2200);}
+
+init();
+</script>
+</body>
+</html>
